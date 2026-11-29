@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { serverApiUrl } from 'app/config';
@@ -59,7 +59,24 @@ export default class Games {
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
 
-  protected readonly games = GAMES;
+  protected readonly games = computed(() => {
+    if (this.account() === null) {
+      return GAMES;
+    }
+
+    return [...GAMES].sort((first, second) => {
+      const firstStat = this.findStat(first);
+      const secondStat = this.findStat(second);
+
+      const experienceDifference = this.experiencePriority(firstStat) - this.experiencePriority(secondStat);
+
+      if (experienceDifference !== 0) {
+        return experienceDifference;
+      }
+
+      return this.historyPriority(firstStat) - this.historyPriority(secondStat);
+    });
+  });
 
   constructor() {
     effect(onCleanup => {
@@ -111,6 +128,22 @@ export default class Games {
 
   protected navigateToGame(gameId: string): void {
     this.router.navigate(['/games', gameId]);
+  }
+
+  private experiencePriority(stat: GameStat | undefined): number {
+    if (stat?.performance == null) {
+      return 0;
+    }
+
+    return stat.performance;
+  }
+
+  private historyPriority(stat: GameStat | undefined): number {
+    if (stat?.lastPlayedAt == null) {
+      return 0;
+    }
+
+    return new Date(stat.lastPlayedAt).getTime();
   }
 
   private findStat(game: Game): GameStat | undefined {
