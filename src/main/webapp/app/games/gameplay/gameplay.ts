@@ -4,54 +4,6 @@ import { EMPTY, catchError, finalize } from 'rxjs';
 import { GameplayService, GameSession } from './gameplay.service';
 import { ITopic } from 'app/entities/topic/topic.model';
 
-interface EvidenceItem {
-  name: string;
-  detail: string;
-}
-
-interface OutcomeChoice {
-  label: string;
-  explanation: string;
-}
-
-interface ChooseOutcomeQuestion {
-  situation: string;
-  evidence: EvidenceItem[];
-  choices: OutcomeChoice[];
-}
-
-interface ChooseOutcomeGame {
-  type: 'choose-the-outcome';
-  title: string;
-  module: string;
-  questions: ChooseOutcomeQuestion[];
-}
-
-// Placeholder content copied from the mockups to see what it looks like. Replace with the real questions.
-const GAMES: Record<string, ChooseOutcomeGame | undefined> = {
-  'choose-the-outcome': {
-    type: 'choose-the-outcome',
-    title: 'Choose the Outcome',
-    module: 'Creative Rights',
-    questions: [
-      {
-        situation: "A student has used another student's artwork in a public advertisement.",
-        evidence: [
-          { name: 'The media room', detail: 'Placeholder detail.' },
-          { name: 'The original artwork', detail: 'Placeholder detail.' },
-          { name: 'The editing files', detail: 'Placeholder detail.' },
-          { name: 'The text messages', detail: 'The texts show the artist permitting use of their art in a classroom presentation.' },
-        ],
-        choices: [
-          { label: 'Publish advertisement?', explanation: 'Placeholder explanation.' },
-          { label: 'Edit advertisement?', explanation: 'Placeholder explanation.' },
-          { label: 'Ask permission for art?', explanation: 'Placeholder explanation.' },
-        ],
-      },
-    ],
-  },
-};
-
 @Component({
   selector: 'jhi-gameplay',
   templateUrl: './gameplay.html',
@@ -59,8 +11,8 @@ const GAMES: Record<string, ChooseOutcomeGame | undefined> = {
   imports: [RouterLink],
 })
 export default class Gameplay implements OnDestroy, OnInit {
-  protected readonly isFactOrFiction = inject(ActivatedRoute).snapshot.paramMap.get('id') === 'fact-or-fiction';
-  protected readonly content = GAMES[inject(ActivatedRoute).snapshot.paramMap.get('id') ?? ''];
+  protected readonly selectedGame = inject(ActivatedRoute).snapshot.paramMap.get('id');
+  protected readonly gameID = this.selectedGame === 'fact-or-fiction' ? 10 : this.selectedGame === 'choose-the-outcome' ? 11 : null;
 
   protected readonly session = signal<GameSession | null>(null);
   protected readonly busy = signal(false);
@@ -70,26 +22,23 @@ export default class Gameplay implements OnDestroy, OnInit {
   protected readonly questionNumber = signal(1);
   protected readonly feedback = signal<string | null>(null);
   protected readonly currentStage = computed(() => this.session()?.currentScenario?.currentStage);
+  protected readonly resolution = signal<'POSITIVE' | 'NEGATIVE' | 'INCONCLUSIVE' | null>(null);
 
+  protected readonly gameTitle = signal('');
   protected readonly topics = signal<ITopic[]>([]);
   protected readonly selectedTopic = signal<ITopic | null>(null);
-  protected readonly questionIndex = signal(0);
-  protected readonly explanation = signal<string | null>(null);
-  protected readonly selectedEvidence = signal<EvidenceItem | null>(null);
-  protected readonly outcomeQuestion = computed(() => this.content?.questions[this.questionIndex()]);
-  protected readonly finished = computed(() => !this.outcomeQuestion());
 
   private readonly gameplay = inject(GameplayService);
   private destroyed = false;
 
-  // Load the available topics for Fact or Fiction game
+  // Load the available topics for the selected game
   ngOnInit(): void {
-    if (!this.isFactOrFiction) return;
+    if (this.gameID === null) return;
 
     this.busy.set(true);
 
     this.gameplay
-      .getTopics(10)
+      .getTopics(this.gameID)
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe({
         next: topics => {
@@ -108,13 +57,13 @@ export default class Gameplay implements OnDestroy, OnInit {
       this.abandonInBackground(session.id);
     }
   }
-  // Start FOF based on topic selection. Backend curation selects the appropriate scenario for the chosen topic.
-  protected startFactOrFiction(topic: ITopic): void {
-    if (this.busy() || this.session()) return;
+  // Start the selected game using the selected topic.
+  protected startGame(topic: ITopic): void {
+    if (this.gameID === null || this.busy() || this.session()) return;
     this.error.set(null);
     this.busy.set(true);
     this.gameplay
-      .start(10, topic.id)
+      .start(this.gameID, topic.id)
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe({
         next: session => {
@@ -124,16 +73,18 @@ export default class Gameplay implements OnDestroy, OnInit {
           }
           this.selectedTopic.set(topic);
           this.session.set(session);
+          this.gameTitle.set(session.gameTitle);
           this.completed.set(false);
           this.answered.set(false);
           this.feedback.set(null);
+          this.resolution.set(null);
           this.questionNumber.set(1);
         },
         error: () => this.error.set('Unable to start the game. Make sure you are signed in and try again.'),
       });
   }
 
-  protected answerFactOrFiction(answerId: number): void {
+  protected answerQuestion(answerId: number): void {
     const session = this.session();
     if (!session || this.busy() || this.answered() || this.error()) return;
     this.busy.set(true);
@@ -143,14 +94,31 @@ export default class Gameplay implements OnDestroy, OnInit {
       .subscribe({
         next: response => {
           if (this.destroyed) return;
+
+          if (response.nextStage && session.currentScenario) {
+            this.session.set({
+              ...session,
+              currentScenario: {
+                ...session.currentScenario,
+                currentStage: response.nextStage,
+                stageNumber: session.currentScenario.stageNumber + 1,
+              },
+            });
+            return;
+          }
+          this.resolution.set(response.result?.resolution ?? null);
           this.answered.set(true);
-          this.feedback.set(response.result?.feedbackText ?? response.result?.outcomeText ?? 'Answer recorded.');
+          this.feedback.set(
+            this.selectedGame === 'choose-the-outcome'
+              ? (response.result?.outcomeText ?? 'Story complete.')
+              : (response.result?.feedbackText ?? 'Answer recorded.'),
+          );
         },
         error: () => this.error.set('The answer could not be confirmed. Return to Games and start a new session.'),
       });
   }
 
-  protected nextFactOrFiction(): void {
+  protected continueGame(): void {
     const session = this.session();
     if (!session || this.busy() || !this.answered() || this.error()) return;
     this.busy.set(true);
@@ -172,22 +140,11 @@ export default class Gameplay implements OnDestroy, OnInit {
           this.session.set(response.session);
           this.questionNumber.update(number => number + 1);
           this.feedback.set(null);
+          this.resolution.set(null);
           this.answered.set(false);
         },
         error: () => this.error.set('Unable to continue or save the session. Return to Games and try again.'),
       });
-  }
-
-  protected reveal(explanation: string): void {
-    this.explanation.set(explanation);
-  }
-
-  protected selectEvidence(item: EvidenceItem): void {
-    this.selectedEvidence.set(item);
-  }
-
-  protected next(): void {
-    // TODO: Connect branching narrative progression to its story flow.
   }
 
   private abandonInBackground(sessionId: string): void {

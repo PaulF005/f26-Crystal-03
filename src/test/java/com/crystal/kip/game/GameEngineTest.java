@@ -131,7 +131,7 @@ class GameEngineTest {
 
         Answer answer = new Answer().id(1L).text("Answer").correct(true).question(question).nextStage(nextStage);
 
-        when(answerRepository.findById(answer.getId())).thenReturn(Optional.of(answer));
+        when(answerRepository.findForGameplay(answer.getId())).thenReturn(Optional.of(answer));
         when(stageSelector.isTerminal(answer)).thenReturn(false);
         when(stageSelector.selectNext(answer)).thenReturn(nextStage);
 
@@ -156,7 +156,7 @@ class GameEngineTest {
 
         Answer answer = new Answer().id(1L).question(differentQuestion).correct(true);
 
-        when(answerRepository.findById(answer.getId())).thenReturn(Optional.of(answer));
+        when(answerRepository.findForGameplay(answer.getId())).thenReturn(Optional.of(answer));
 
         assertThrows(IllegalArgumentException.class, () -> gameEngine.selectAnswer(active, answer.getId()));
 
@@ -173,7 +173,7 @@ class GameEngineTest {
 
         GameActive active = startActive(scenario, currentStage);
 
-        when(answerRepository.findById(999L)).thenReturn(Optional.empty());
+        when(answerRepository.findForGameplay(999L)).thenReturn(Optional.empty());
 
         assertThrows(IllegalArgumentException.class, () -> gameEngine.selectAnswer(active, 999L));
 
@@ -191,7 +191,7 @@ class GameEngineTest {
 
         Answer answer = new Answer().id(1L).question(question).correct(true).terminalResolution(ScenarioResolution.POSITIVE);
 
-        when(answerRepository.findById(answer.getId())).thenReturn(Optional.of(answer));
+        when(answerRepository.findForGameplay(answer.getId())).thenReturn(Optional.of(answer));
         when(stageSelector.isTerminal(answer)).thenReturn(true);
 
         gameEngine.selectAnswer(active, answer.getId());
@@ -254,7 +254,7 @@ class GameEngineTest {
 
         Answer answer = new Answer().id(1L).question(question).correct(true).terminalResolution(ScenarioResolution.POSITIVE);
 
-        when(answerRepository.findById(answer.getId())).thenReturn(Optional.of(answer));
+        when(answerRepository.findForGameplay(answer.getId())).thenReturn(Optional.of(answer));
         when(stageSelector.isTerminal(answer)).thenReturn(true);
         gameEngine.selectAnswer(active, answer.getId());
 

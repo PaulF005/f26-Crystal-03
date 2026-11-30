@@ -12,6 +12,8 @@ export interface GameStage {
   stageId: number;
   prompt: string;
   answers: GameAnswer[];
+  sourceName: string | null;
+  sourceUrl: string | null;
 }
 
 export interface GameSession {
@@ -30,6 +32,7 @@ export interface GameAnswerResult {
   result: {
     feedbackText: string | null;
     outcomeText: string | null;
+    resolution: 'POSITIVE' | 'NEGATIVE' | 'INCONCLUSIVE' | null;
   } | null;
 }
 

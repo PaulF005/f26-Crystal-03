@@ -53,4 +53,11 @@ public class ScenarioSelector {
 
         active.setSelectedScenarios(curator.select(available, attempts));
     }
+
+    @Transactional(readOnly = true)
+    public void prepareBranchingNarrativeSession(GameActive active) {
+        var stories = scenarioRepository.findByGameIdAndTopicId(active.getGame().getId(), active.getTopic().getId());
+
+        active.setSelectedScenarios(stories);
+    }
 }

@@ -56,6 +56,9 @@ public class GameEngine {
             if (Long.valueOf(10L).equals(game.getId())) {
                 scenarioSelector.prepareFactFictionSession(active);
                 progressUpdater.initializeProgress(active);
+            } else if (Long.valueOf(11L).equals(game.getId())) {
+                scenarioSelector.prepareBranchingNarrativeSession(active);
+                progressUpdater.initializeProgress(active);
             }
             // Invoke the new GameActive to start the very first Scenario
             advanceScenario(active);
@@ -171,7 +174,7 @@ public class GameEngine {
 
         // Retrieve the Answer represented by the button selected by the user
         Answer selectedAnswer = answerRepository
-            .findById(answerId)
+            .findForGameplay(answerId)
             .orElseThrow(() -> new IllegalArgumentException("Answer not found: " + answerId));
 
         submitAnswer(active, selectedAnswer);
