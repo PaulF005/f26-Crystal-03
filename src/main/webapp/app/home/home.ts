@@ -23,6 +23,7 @@ interface DashboardSummary {
   currentStreak: number;
   weeklyPlays: number;
   favoriteGame: string | null;
+  strongestTopic: string | null;
   recentActivity: RecentActivity[];
 }
 

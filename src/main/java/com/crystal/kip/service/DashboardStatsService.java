@@ -4,6 +4,7 @@ import com.crystal.kip.domain.GameProgress;
 import com.crystal.kip.domain.GameSession;
 import com.crystal.kip.repository.GameProgressRepository;
 import com.crystal.kip.repository.GameSessionRepository;
+import com.crystal.kip.repository.LinkRepo.LinkTopicProgressRepository;
 import com.crystal.kip.security.SecurityUtils;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -28,10 +29,16 @@ public class DashboardStatsService {
 
     private final GameSessionRepository gameSessionRepository;
     private final GameProgressRepository gameProgressRepository;
+    private final LinkTopicProgressRepository topicProgressRepository;
 
-    public DashboardStatsService(GameSessionRepository gameSessionRepository, GameProgressRepository gameProgressRepository) {
+    public DashboardStatsService(
+        GameSessionRepository gameSessionRepository,
+        GameProgressRepository gameProgressRepository,
+        LinkTopicProgressRepository topicProgressRepository
+    ) {
         this.gameSessionRepository = gameSessionRepository;
         this.gameProgressRepository = gameProgressRepository;
+        this.topicProgressRepository = topicProgressRepository;
     }
 
     public record RecentActivity(Long id, String gameName, Instant completedAt) {}
@@ -44,6 +51,7 @@ public class DashboardStatsService {
         int currentStreak,
         long weeklyPlays,
         String favoriteGame,
+        String strongestTopic,
         List<RecentActivity> recentActivity,
         List<GameStat> gameStats
     ) {}
@@ -55,6 +63,8 @@ public class DashboardStatsService {
         List<GameSession> sessions = gameSessionRepository.findByUser_DataUser_LoginOrderByCompletedAtDesc(login);
 
         List<GameProgress> progress = gameProgressRepository.findByUserProfile_DataUser_Login(login);
+        // ProgressUpdater initializes a topic with Instant.EPOCH until the learner completes practice.
+        String strongestTopic = topicProgressRepository.findStrongestTopicName(login, Instant.EPOCH).orElse(null);
 
         List<RecentActivity> recent = sessions
             .stream()
@@ -90,6 +100,7 @@ public class DashboardStatsService {
             calculateStreak(sessions, today),
             calculateWeeklyPlays(sessions, today),
             calculateFavoriteGame(sessions),
+            strongestTopic,
             recent,
             gameStats
         );

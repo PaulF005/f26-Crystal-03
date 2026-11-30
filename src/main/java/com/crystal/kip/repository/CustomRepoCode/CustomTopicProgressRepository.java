@@ -17,6 +17,16 @@ import org.springframework.stereotype.Repository;
 public interface CustomTopicProgressRepository extends JpaRepository<TopicProgress, Long> {
     // READ functions
     @Query(
+        """
+        select tp.topic.name from TopicProgress tp
+        where tp.userProfile.dataUser.login = :login and tp.lastPracticedAt > :unpracticed
+        order by tp.competency desc, tp.lastPracticedAt desc, tp.topic.id asc
+        limit 1
+        """
+    )
+    Optional<String> findStrongestTopicName(@Param("login") String login, @Param("unpracticed") Instant unpracticed);
+
+    @Query(
         "SELECT tp.competency FROM TopicProgress tp " +
             "INNER JOIN tp.userProfile up " +
             "INNER JOIN up.dataUser u " +

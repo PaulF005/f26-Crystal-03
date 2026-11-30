@@ -90,6 +90,7 @@ describe('Home Component', () => {
       currentStreak: 2,
       weeklyPlays: 3,
       favoriteGame: 'Fact or Fiction?',
+      strongestTopic: 'Virginia Driving Law',
       recentActivity: [{ id: 1, gameName: 'Fact or Fiction?', completedAt: '2026-10-29T12:00:00Z' }],
     });
     render();
@@ -98,6 +99,7 @@ describe('Home Component', () => {
     expect(pageText()).toContain('80%');
     expect(statValue('Weekly Plays')).toBe('3');
     expect(statValue('Favorite Game')).toBe('Fact or Fiction?');
+    expect(statValue('Strongest Topic')).toBe('Virginia Driving Law');
     expect(pageText()).toContain('Fact or Fiction?');
   });
 
@@ -111,6 +113,7 @@ describe('Home Component', () => {
       currentStreak: 0,
       weeklyPlays: 0,
       favoriteGame: null,
+      strongestTopic: null,
       recentActivity: [],
     });
     render();
@@ -119,6 +122,7 @@ describe('Home Component', () => {
     expect(pageText()).not.toContain('null%');
     expect(statValue('Weekly Plays')).toBe('0');
     expect(statValue('Favorite Game')).toBe('—');
+    expect(statValue('Strongest Topic')).toBe('—');
     expect(comp.summary()?.favoriteGame).toBeNull();
   });
 
@@ -142,17 +146,20 @@ describe('Home Component', () => {
       averagePerformance: 80,
       currentStreak: 2,
       weeklyPlays: 3,
-      favoriteGame: 'Fact or Fiction?',
-      recentActivity: [{ id: 1, gameName: 'Fact or Fiction?', completedAt: '2026-10-29T12:00:00Z' }],
+      favoriteGame: 'Practice game for tester',
+      strongestTopic: 'Topic for tester',
+      recentActivity: [{ id: 1, gameName: 'Practice game for tester', completedAt: '2026-10-29T12:00:00Z' }],
     });
     render();
+    expect(statValue('Strongest Topic')).toBe('Topic for tester');
 
     accountService.authenticate(null);
     render();
 
     httpMock.expectNone(SUMMARY_URL);
     expect(comp.summary()).toBeNull();
-    expect(pageText()).not.toContain('Fact or Fiction?');
+    expect(pageText()).not.toContain('Practice game for tester');
+    expect(pageText()).not.toContain('Topic for tester');
   });
 
   it("should cancel the first user's request when the account switches", () => {
@@ -172,6 +179,7 @@ describe('Home Component', () => {
       currentStreak: 1,
       weeklyPlays: 1,
       favoriteGame: 'Choose the Outcome',
+      strongestTopic: 'Copyright Law',
       recentActivity: [],
     });
     render();
@@ -180,6 +188,7 @@ describe('Home Component', () => {
     expect(comp.summary()?.weeklyPlays).toBe(1);
     expect(comp.summary()?.favoriteGame).toBe('Choose the Outcome');
     expect(statValue('Favorite Game')).toBe('Choose the Outcome');
+    expect(statValue('Strongest Topic')).toBe('Copyright Law');
   });
 });
 
