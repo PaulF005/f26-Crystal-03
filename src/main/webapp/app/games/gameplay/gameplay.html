@@ -1,4 +1,4 @@
-@if (isFactOrFiction) {
+@if (gameID !== null) {
   @if (error(); as message) {
     <p class="font-body" role="alert">{{ message }}</p>
   }
@@ -11,7 +11,7 @@
     <h2>Select a topic</h2>
 
     @for (topic of topics(); track topic.id) {
-      <button type="button" class="btn" [disabled]="busy()" (click)="startFactOrFiction(topic)">
+      <button type="button" class="btn" [disabled]="busy()" (click)="startGame(topic)">
         {{ topic.name }}
       </button>
     } @empty {
@@ -25,14 +25,14 @@
   }
 }
 
-@if (content || (isFactOrFiction && (session() || completed()))) {
+@if (session() || completed()) {
   <div class="dashboard-box gameplay-box">
-    <h2 class="pixel-outline">{{ isFactOrFiction ? 'Fact or Fiction' : content?.title }}</h2>
+    <h2 class="pixel-outline">{{ gameTitle() }}</h2>
 
-    <div class="gameplay-module font-field">{{ isFactOrFiction ? selectedTopic()?.name : content?.module }}</div>
+    <div class="gameplay-module font-field">{{ selectedTopic()?.name }}</div>
 
     <div class="gameplay-content">
-      @if (isFactOrFiction) {
+      @if (selectedGame === 'fact-or-fiction') {
         @if (completed()) {
           <h3>Practice complete</h3>
           <p class="font-body"><strong>Questions completed:</strong> 10</p>
@@ -44,6 +44,14 @@
 
           <h3>The Claim</h3>
           <p class="font-body">{{ question.prompt }}</p>
+          @if (question.sourceUrl; as url) {
+            <p class="font-body">
+              Source:
+              <a [href]="url" target="_blank" rel="noopener noreferrer">
+                {{ question.sourceName || 'View source' }}
+              </a>
+            </p>
+          }
 
           <div class="gameplay-answers">
             @for (answer of question.answers; track answer.answerId) {
@@ -53,7 +61,7 @@
                 [class.btn-fact]="answer.text === 'True'"
                 [class.btn-fiction]="answer.text === 'False'"
                 [disabled]="busy() || answered() || error() !== null"
-                (click)="answerFactOrFiction(answer.answerId)"
+                (click)="answerQuestion(answer.answerId)"
               >
                 {{ answer.text }}
               </button>
@@ -65,7 +73,7 @@
               <p class="font-body">{{ feedback() }}</p>
             </div>
 
-            <button type="button" class="btn" [disabled]="busy() || error() !== null" (click)="nextFactOrFiction()">
+            <button type="button" class="btn" [disabled]="busy() || error() !== null" (click)="continueGame()">
               {{ questionNumber() === 10 ? 'Finish practice' : 'Next question' }}
             </button>
           }
@@ -77,48 +85,53 @@
         }
       }
 
-      @if (outcomeQuestion(); as question) {
-        <h3>The Situation:</h3>
-        <p class="font-body">{{ question.situation }}</p>
-
-        <div class="gameplay-evidence">
-          @for (item of question.evidence; track item.name) {
-            <button
-              type="button"
-              class="gameplay-evidence-item font-field pixel-outline"
-              [class.gameplay-evidence-selected]="selectedEvidence() === item"
-              (click)="selectEvidence(item)"
-            >
-              > {{ item.name }}
-            </button>
+      @if (selectedGame === 'choose-the-outcome') {
+        @if (completed()) {
+          @switch (resolution()) {
+            @case ('POSITIVE') {
+              <h3>Story succeeded!</h3>
+            }
+            @case ('NEGATIVE') {
+              <h3>Story failed</h3>
+            }
+            @default {
+              <h3>Story complete</h3>
+            }
           }
-        </div>
 
-        @if (selectedEvidence(); as item) {
-          <p class="font-body">{{ item.detail }}</p>
+          <p class="font-body">{{ feedback() }}</p>
+          <p class="font-body">Your results were saved successfully.</p>
+          <p><a class="btn" routerLink="/my-progress">View Progress</a></p>
+          <p><a class="btn" routerLink="/games">Play Again</a></p>
+        } @else if (currentStage(); as stage) {
+          <h3>The Situation</h3>
+          <p class="font-body">{{ stage.prompt }}</p>
+
+          <div class="gameplay-answers">
+            @for (answer of stage.answers; track answer.answerId) {
+              <button
+                type="button"
+                class="btn"
+                [disabled]="busy() || answered() || error() !== null"
+                (click)="answerQuestion(answer.answerId)"
+              >
+                {{ answer.text }}
+              </button>
+            }
+          </div>
+
+          @if (answered()) {
+            <div class="gameplay-explanation" aria-live="polite">
+              <p class="font-body">{{ feedback() }}</p>
+            </div>
+
+            <button type="button" class="btn" [disabled]="busy() || error() !== null" (click)="continueGame()">Continue</button>
+          }
         }
 
-        <p class="font-field">Do you...</p>
-
-        <div class="gameplay-answers">
-          @for (choice of question.choices; track choice.label) {
-            <button type="button" class="btn" [disabled]="explanation() !== null" (click)="reveal(choice.explanation)">
-              {{ choice.label }}
-            </button>
-          }
-        </div>
-      }
-
-      @if (explanation(); as text) {
-        <div class="gameplay-explanation">
-          <p class="font-body">{{ text }}</p>
-        </div>
-
-        <button type="button" class="btn" (click)="next()">Next...</button>
-      }
-
-      @if (!isFactOrFiction && finished()) {
-        <p class="font-body">No more questions.</p>
+        @if (!completed()) {
+          <p><a routerLink="/games">Return to Games</a></p>
+        }
       }
     </div>
   </div>

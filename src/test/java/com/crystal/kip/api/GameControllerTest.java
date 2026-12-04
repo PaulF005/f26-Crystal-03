@@ -31,6 +31,7 @@ import com.crystal.kip.game.GameEngine;
 import com.crystal.kip.game.SessionManager;
 import com.crystal.kip.repository.GameRepository;
 import com.crystal.kip.repository.LinkRepo.LinkUserProfileRepository;
+import com.crystal.kip.repository.SourceRepository;
 import com.crystal.kip.repository.TopicRepository;
 import com.crystal.kip.security.SecurityUtils;
 import com.crystal.kip.service.UserService;
@@ -51,6 +52,7 @@ class GameControllerTest {
     private GameRepository gameRepository;
     private TopicRepository topicRepository;
     private LinkUserProfileRepository userProfileRepository;
+    private SourceRepository sourceRepository;
     private UserService userService;
     private GameController controller;
     private MockedStatic<SecurityUtils> securityUtils;
@@ -66,6 +68,7 @@ class GameControllerTest {
         gameRepository = mock(GameRepository.class);
         topicRepository = mock(TopicRepository.class);
         userProfileRepository = mock(LinkUserProfileRepository.class);
+        sourceRepository = mock(SourceRepository.class);
         userService = mock(UserService.class);
 
         controller = new GameController(
@@ -75,7 +78,8 @@ class GameControllerTest {
             topicRepository,
             userProfileRepository,
             new Feedback(),
-            userService
+            userService,
+            sourceRepository
         );
 
         user = new UserProfile().id(1L).username(USERNAME);

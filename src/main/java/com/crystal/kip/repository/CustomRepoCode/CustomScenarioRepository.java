@@ -11,6 +11,13 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface CustomScenarioRepository extends JpaRepository<Scenario, Long> {
-    @EntityGraph(attributePaths = { "startingStage.question.answers", "startingStage.question.concept", "stages" })
+    @EntityGraph(
+        attributePaths = {
+            "startingStage.question.answers",
+            "startingStage.question.concept",
+            "stages.question.answers",
+            "stages.question.concept",
+        }
+    )
     List<Scenario> findByGameIdAndTopicId(Long gameId, Long topicId);
 }

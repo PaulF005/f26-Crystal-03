@@ -21,6 +21,7 @@ import com.crystal.kip.game.SessionManager;
 import com.crystal.kip.game.StageResult;
 import com.crystal.kip.repository.GameRepository;
 import com.crystal.kip.repository.LinkRepo.LinkUserProfileRepository;
+import com.crystal.kip.repository.SourceRepository;
 import com.crystal.kip.repository.TopicRepository;
 import com.crystal.kip.security.SecurityUtils;
 import com.crystal.kip.service.UserService;
@@ -48,6 +49,7 @@ public class GameController {
     private final LinkUserProfileRepository userProfileRepository;
     private final Feedback feedback;
     private final UserService userService;
+    private final SourceRepository sourceRepository;
 
     public GameController(
         GameEngine gameEngine,
@@ -56,7 +58,8 @@ public class GameController {
         TopicRepository topicRepository,
         LinkUserProfileRepository userProfileRepository,
         Feedback feedback,
-        UserService userService
+        UserService userService,
+        SourceRepository sourceRepository
     ) {
         this.gameEngine = gameEngine;
         this.sessionManager = sessionManager;
@@ -65,6 +68,7 @@ public class GameController {
         this.userProfileRepository = userProfileRepository;
         this.feedback = feedback;
         this.userService = userService;
+        this.sourceRepository = sourceRepository;
     }
 
     public record TopicChoice(Long id, String name) {}
@@ -189,11 +193,14 @@ public class GameController {
         if (stage == null) {
             return null;
         }
-
+        var question = stage.getQuestion();
+        var source = sourceRepository.findByQuestionId(question.getId()).orElse(null);
         return new StageDTO(
             stage.getId(),
-            stage.getQuestion().getQuestion(),
-            stage.getQuestion().getAnswers().stream().map(this::toAnswerDTO).toList()
+            question.getQuestion(),
+            question.getAnswers().stream().map(this::toAnswerDTO).toList(),
+            source == null ? null : source.getName(),
+            source == null ? null : source.getUrl()
         );
     }
 
@@ -214,7 +221,8 @@ public class GameController {
 
         return new ResultDTO(
             feedback.questionDecider(stageResult.isCorrect(), stageResult.getExplanation()),
-            selectedAnswer.getOutcomeText()
+            selectedAnswer.getOutcomeText(),
+            selectedAnswer.getTerminalResolution()
         );
     }
 }
