@@ -26,6 +26,36 @@ public interface CustomTopicProgressRepository extends JpaRepository<TopicProgre
     )
     Optional<String> findStrongestTopicName(@Param("login") String login, @Param("unpracticed") Instant unpracticed);
 
+    // Only practiced, unmastered topics that improved from below the challenge threshold.
+    // A small tolerance prevents floating-point rounding from including topics at the threshold.
+    @Query(
+        """
+        select tp.topic.name from TopicProgress tp
+        where tp.userProfile.dataUser.login = :login and tp.lastPracticedAt > :unpracticed
+            and tp.competency < 1.0 and tp.improvement > 0
+            and (tp.competency - tp.improvement) < (:challengeThreshold - 0.0000001)
+        order by tp.improvement desc, tp.competency asc, tp.lastPracticedAt desc, tp.topic.id asc
+        limit 1
+        """
+    )
+    Optional<String> findMakingProgressTopicName(
+        @Param("login") String login,
+        @Param("unpracticed") Instant unpracticed,
+        @Param("challengeThreshold") float challengeThreshold
+    );
+
+    // Lowest competency first; among equally weak topics, prioritize the least improvement.
+    @Query(
+        """
+        select tp.topic.name from TopicProgress tp
+        where tp.userProfile.dataUser.login = :login and tp.lastPracticedAt > :unpracticed
+            and tp.competency < 1.0
+        order by tp.competency asc, tp.improvement asc, tp.lastPracticedAt desc, tp.topic.id asc
+        limit 1
+        """
+    )
+    Optional<String> findNeedsPracticeTopicName(@Param("login") String login, @Param("unpracticed") Instant unpracticed);
+
     @Query(
         "SELECT tp.competency FROM TopicProgress tp " +
             "INNER JOIN tp.userProfile up " +

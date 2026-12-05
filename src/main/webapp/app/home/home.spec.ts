@@ -75,6 +75,8 @@ describe('Home Component', () => {
 
     httpMock.expectNone(SUMMARY_URL);
     expect(pageText()).toContain('Sign in to see your profile and progress.');
+    expect(statValue('Making Progress')).toBeUndefined();
+    expect(statValue('Needs Practice')).toBeUndefined();
   });
 
   it('should load live dashboard statistics for a logged-in user', () => {
@@ -91,6 +93,8 @@ describe('Home Component', () => {
       weeklyPlays: 3,
       favoriteGame: 'Fact or Fiction?',
       strongestTopic: 'Virginia Driving Law',
+      makingProgress: 'Signals and pavement markings',
+      needsPractice: 'Signs',
       recentActivity: [{ id: 1, gameName: 'Fact or Fiction?', completedAt: '2026-10-29T12:00:00Z' }],
     });
     render();
@@ -100,6 +104,8 @@ describe('Home Component', () => {
     expect(statValue('Weekly Plays')).toBe('3');
     expect(statValue('Favorite Game')).toBe('Fact or Fiction?');
     expect(statValue('Strongest Topic')).toBe('Virginia Driving Law');
+    expect(statValue('Making Progress')).toBe('Signals and pavement markings');
+    expect(statValue('Needs Practice')).toBe('Signs');
     expect(pageText()).toContain('Fact or Fiction?');
   });
 
@@ -114,6 +120,8 @@ describe('Home Component', () => {
       weeklyPlays: 0,
       favoriteGame: null,
       strongestTopic: null,
+      makingProgress: null,
+      needsPractice: null,
       recentActivity: [],
     });
     render();
@@ -123,14 +131,40 @@ describe('Home Component', () => {
     expect(statValue('Weekly Plays')).toBe('0');
     expect(statValue('Favorite Game')).toBe('—');
     expect(statValue('Strongest Topic')).toBe('—');
+    expect(statValue('Making Progress')).toBe('—');
+    expect(statValue('Needs Practice')).toBe('—');
     expect(comp.summary()?.favoriteGame).toBeNull();
+  });
+
+  it('should show a dash only for the topic statistic with no qualifying data', () => {
+    accountService.authenticate(makeAccount('tester'));
+    render();
+
+    httpMock.expectOne(SUMMARY_URL).flush({
+      gamesPlayed: 1,
+      averagePerformance: 50,
+      currentStreak: 1,
+      weeklyPlays: 1,
+      favoriteGame: 'Fact or Fiction?',
+      strongestTopic: 'Signs',
+      makingProgress: null,
+      needsPractice: 'Signs',
+      recentActivity: [],
+    });
+    render();
+
+    expect(statValue('Making Progress')).toBe('—');
+    expect(statValue('Needs Practice')).toBe('Signs');
   });
 
   it('should show an error message when the request fails', () => {
     accountService.authenticate(makeAccount('tester'));
     render();
 
-    httpMock.expectOne(SUMMARY_URL).flush('Server error', { status: 500, statusText: 'Server Error' });
+    httpMock.expectOne(SUMMARY_URL).flush('Server error', {
+      status: 500,
+      statusText: 'Server Error',
+    });
     render();
 
     expect(comp.loadError()).toBe(true);
@@ -141,6 +175,7 @@ describe('Home Component', () => {
   it('should clear the stats on logout', () => {
     accountService.authenticate(makeAccount('tester'));
     render();
+
     httpMock.expectOne(SUMMARY_URL).flush({
       gamesPlayed: 3,
       averagePerformance: 80,
@@ -148,10 +183,15 @@ describe('Home Component', () => {
       weeklyPlays: 3,
       favoriteGame: 'Practice game for tester',
       strongestTopic: 'Topic for tester',
+      makingProgress: 'Improving topic for tester',
+      needsPractice: 'Weak topic for tester',
       recentActivity: [{ id: 1, gameName: 'Practice game for tester', completedAt: '2026-10-29T12:00:00Z' }],
     });
     render();
+
     expect(statValue('Strongest Topic')).toBe('Topic for tester');
+    expect(statValue('Making Progress')).toBe('Improving topic for tester');
+    expect(statValue('Needs Practice')).toBe('Weak topic for tester');
 
     accountService.authenticate(null);
     render();
@@ -160,6 +200,8 @@ describe('Home Component', () => {
     expect(comp.summary()).toBeNull();
     expect(pageText()).not.toContain('Practice game for tester');
     expect(pageText()).not.toContain('Topic for tester');
+    expect(pageText()).not.toContain('Improving topic for tester');
+    expect(pageText()).not.toContain('Weak topic for tester');
   });
 
   it("should cancel the first user's request when the account switches", () => {
@@ -173,6 +215,7 @@ describe('Home Component', () => {
 
     // userA's response must never show up for userB.
     expect(firstReq.cancelled).toBe(true);
+
     secondReq.flush({
       gamesPlayed: 1,
       averagePerformance: 50,
@@ -180,6 +223,8 @@ describe('Home Component', () => {
       weeklyPlays: 1,
       favoriteGame: 'Choose the Outcome',
       strongestTopic: 'Copyright Law',
+      makingProgress: 'Improving topic for userB',
+      needsPractice: 'Weak topic for userB',
       recentActivity: [],
     });
     render();
@@ -189,16 +234,50 @@ describe('Home Component', () => {
     expect(comp.summary()?.favoriteGame).toBe('Choose the Outcome');
     expect(statValue('Favorite Game')).toBe('Choose the Outcome');
     expect(statValue('Strongest Topic')).toBe('Copyright Law');
+    expect(statValue('Making Progress')).toBe('Improving topic for userB');
+    expect(statValue('Needs Practice')).toBe('Weak topic for userB');
   });
-});
 
-beforeEach(() => {
-  TestBed.configureTestingModule({
-    providers: [
-      provideRouter([]),
-      {
-        provide: AccountService,
-      },
-    ],
+  it('should recover from a failed request when the account switches', () => {
+    accountService.authenticate(makeAccount('userA'));
+    render();
+
+    httpMock.expectOne(SUMMARY_URL).flush('Server error', {
+      status: 500,
+      statusText: 'Server Error',
+    });
+    render();
+
+    expect(comp.loadError()).toBe(true);
+    expect(comp.loading()).toBe(false);
+    expect(comp.summary()).toBeNull();
+
+    // Switch accounts after the first user's request fails.
+    accountService.authenticate(makeAccount('userB'));
+    render();
+
+    expect(comp.loadError()).toBe(false);
+    expect(comp.loading()).toBe(true);
+
+    httpMock.expectOne(SUMMARY_URL).flush({
+      gamesPlayed: 2,
+      averagePerformance: 75,
+      currentStreak: 1,
+      weeklyPlays: 2,
+      favoriteGame: 'Fact or Fiction?',
+      strongestTopic: 'Virginia Driving Law',
+      makingProgress: 'Improving topic for userB',
+      needsPractice: 'Weak topic for userB',
+      recentActivity: [],
+    });
+    render();
+
+    expect(comp.loadError()).toBe(false);
+    expect(comp.loading()).toBe(false);
+    expect(comp.summary()?.gamesPlayed).toBe(2);
+    expect(statValue('Weekly Plays')).toBe('2');
+    expect(statValue('Making Progress')).toBe('Improving topic for userB');
+    expect(statValue('Needs Practice')).toBe('Weak topic for userB');
+    expect(pageText()).not.toContain("Couldn't load your progress right now.");
   });
 });

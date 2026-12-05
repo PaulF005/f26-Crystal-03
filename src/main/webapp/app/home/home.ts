@@ -24,6 +24,8 @@ interface DashboardSummary {
   weeklyPlays: number;
   favoriteGame: string | null;
   strongestTopic: string | null;
+  makingProgress: string | null;
+  needsPractice: string | null;
   recentActivity: RecentActivity[];
 }
 
