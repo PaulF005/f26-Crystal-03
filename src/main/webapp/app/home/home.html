@@ -89,6 +89,16 @@
             <span class="profile-stat-value profile-stat-value--name">{{ stats.strongestTopic ?? '—' }}</span>
             <span class="profile-stat-label">Strongest Topic</span>
           </div>
+
+          <div class="profile-stat">
+            <span class="profile-stat-value profile-stat-value--name">{{ stats.makingProgress ?? '—' }}</span>
+            <span class="profile-stat-label">Making Progress</span>
+          </div>
+
+          <div class="profile-stat">
+            <span class="profile-stat-value profile-stat-value--name">{{ stats.needsPractice ?? '—' }}</span>
+            <span class="profile-stat-label">Needs Practice</span>
+          </div>
         </div>
 
         <p><a routerLink="/my-progress">View All Progress</a></p>

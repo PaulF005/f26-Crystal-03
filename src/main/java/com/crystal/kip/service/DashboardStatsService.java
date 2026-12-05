@@ -26,6 +26,8 @@ public class DashboardStatsService {
 
     private static final ZoneId STREAK_TIME_ZONE = ZoneId.of("America/New_York");
     private static final int RECENT_ACTIVITY_LIMIT = 5;
+    // A topic was challenging if its competency before the latest gain was below 50%.
+    private static final float CHALLENGE_THRESHOLD = 0.5F;
 
     private final GameSessionRepository gameSessionRepository;
     private final GameProgressRepository gameProgressRepository;
@@ -52,6 +54,8 @@ public class DashboardStatsService {
         long weeklyPlays,
         String favoriteGame,
         String strongestTopic,
+        String makingProgress,
+        String needsPractice,
         List<RecentActivity> recentActivity,
         List<GameStat> gameStats
     ) {}
@@ -65,6 +69,8 @@ public class DashboardStatsService {
         List<GameProgress> progress = gameProgressRepository.findByUserProfile_DataUser_Login(login);
         // ProgressUpdater initializes a topic with Instant.EPOCH until the learner completes practice.
         String strongestTopic = topicProgressRepository.findStrongestTopicName(login, Instant.EPOCH).orElse(null);
+        String makingProgress = topicProgressRepository.findMakingProgressTopicName(login, Instant.EPOCH, CHALLENGE_THRESHOLD).orElse(null);
+        String needsPractice = topicProgressRepository.findNeedsPracticeTopicName(login, Instant.EPOCH).orElse(null);
 
         List<RecentActivity> recent = sessions
             .stream()
@@ -101,6 +107,8 @@ public class DashboardStatsService {
             calculateWeeklyPlays(sessions, today),
             calculateFavoriteGame(sessions),
             strongestTopic,
+            makingProgress,
+            needsPractice,
             recent,
             gameStats
         );
