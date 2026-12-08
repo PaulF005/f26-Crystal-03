@@ -30,13 +30,7 @@
 
         <div class="recommended-game-info">
           <div class="font-field">{{ game.name }}</div>
-          <jhi-gui-button
-            caption="Browse Games"
-            color="var(--ui-button-gold)"
-            width="calc(120 * var(--pixel))"
-            height="calc(29 * var(--pixel))"
-            (buttonClick)="browseGames()"
-          />
+          <button class="btn btn-primary" (click)="browseGames()">Browse Games</button>
         </div>
       </div>
     }
